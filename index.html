@@ -241,18 +241,25 @@
       return `https://ui-avatars.com/api/?name=${encoded}&background=${bg}&color=${fg}&size=300`;
     }
 
-    // 10 סיבובים חדשים לגמרי בלי כפילויות (כולל חברים, אבות מהטלוויזיה, גיבורי על, סיבוב בנות וחתיכים)
     const ROUNDS = [
       {
-        title: "סיבוב 1: חברים לנצח",
+        title: "1. ישראלים",
         chars: [
-          { id: "chandler", name: "צ'נדלר בינג", img: "images/chandler.jpg", bg: "ff4d8d", fg: "fff" },
-          { id: "joey", name: "ג'ואי טריביאני", img: "images/joey.jpg", bg: "ffb703", fg: "111" },
-          { id: "ross", name: "רוס גלר", img: "images/ross.jpg", bg: "9b5de5", fg: "fff" }
+          { id: "omer", name: "עומר אדם", img: "images/omer.jpg", bg: "ffb703", fg: "111" },
+          { id: "ran", name: "רן דנקר", img: "images/ran.jpg", bg: "9b5de5", fg: "fff" },
+          { id: "yehuda", name: "יהודה לוי", img: "images/yehuda.jpg", bg: "ff4d8d", fg: "fff" }
         ]
       },
       {
-        title: "סיבוב 2: אבות אגדיים מהטלוויזיה",
+        title: "2. חברים",
+        chars: [
+          { id: "chandler", name: "צ'נדלר בינג", img: "images/chandler.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "ross", name: "רוס גלר", img: "images/ross.jpg", bg: "9b5de5", fg: "fff" },
+          { id: "joey", name: "ג'ואי טריביאני", img: "images/joey.jpg", bg: "ffb703", fg: "111" }
+        ]
+      },
+      {
+        title: "3. אבות מסדרות",
         chars: [
           { id: "phil_dunphy", name: "פיל דאנפי", img: "images/phil_dunphy.jpg", bg: "0096c7", fg: "fff" },
           { id: "red_forman", name: "רד פורמן", img: "images/red_forman.jpg", bg: "e63946", fg: "fff" },
@@ -260,7 +267,7 @@
         ]
       },
       {
-        title: "סיבוב 3: גיבורי על",
+        title: "4. גיבורי על",
         chars: [
           { id: "spiderman", name: "ספיידרמן", img: "images/spiderman.jpg", bg: "d90429", fg: "fff" },
           { id: "batman", name: "באטמן", img: "images/batman.jpg", bg: "22223b", fg: "fff" },
@@ -268,7 +275,7 @@
         ]
       },
       {
-        title: "סיבוב 4: סיבוב בנות",
+        title: "5. סבב בנות",
         chars: [
           { id: "margot", name: "מרגו רובי", img: "images/margot.jpg", bg: "ff758f", fg: "111" },
           { id: "gal_gadot", name: "גל גדות", img: "images/gal_gadot.jpg", bg: "7209b7", fg: "fff" },
@@ -276,51 +283,43 @@
         ]
       },
       {
-        title: "סיבוב 5: שחקנים שכולם מכורים אליהם",
+        title: "6. ספורטאים",
+        chars: [
+          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "images/ronaldo.jpg", bg: "e63946", fg: "fff" },
+          { id: "deni", name: "דני אבדיה", img: "images/deni.jpg", bg: "3f37c9", fg: "fff" },
+          { id: "hamilton", name: "לואיס המילטון", img: "images/hamilton.jpg", bg: "0096c7", fg: "fff" }
+        ]
+      },
+      {
+        title: "7. מבוגרים יחסית",
+        chars: [
+          { id: "clooney", name: "ג'ורג' קלוני", img: "images/clooney.jpg", bg: "457b9d", fg: "fff" },
+          { id: "pitt", name: "בראד פיט", img: "images/pitt.jpg", bg: "264653", fg: "fff" },
+          { id: "denzel", name: "דנזל וושינגטון", img: "images/denzel.jpg", bg: "9a8c98", fg: "111" }
+        ]
+      },
+      {
+        title: "8. שחקנים מפורסמים מהעולם",
         chars: [
           { id: "pedro", name: "פדרו פסקל", img: "images/pedro.png", bg: "b5179e", fg: "fff" },
           { id: "cillian", name: "קיליאן מרפי", img: "images/cillian.jpg", bg: "4a4e69", fg: "fff" },
-          { id: "austin_butler", name: "אוסטין באטלר", img: "images/butler.jpg", bg: "2b9348", fg: "fff" }
+          { id: "butler", name: "אוסטין באטלר", img: "images/butler.jpg", bg: "2b9348", fg: "fff" }
         ]
       },
       {
-        title: "סיבוב 6: חתיכים בינלאומיים",
+        title: "9. זמרים חתיכים",
         chars: [
-          { id: "henry_cavill", name: "הנרי קאביל", img: "images/cavill.jpg", bg: "0077b6", fg: "fff" },
-          { id: "jason_momoa", name: "ג'ייסון מומואה", img: "images/momoa.jpg", bg: "ff4d8d", fg: "fff" },
-          { id: "timothee", name: "טימותי שאלאמה", img: "images/shalamet.jpg", bg: "ffb703", fg: "111" }
+          { id: "harry", name: "הארי סטיילס", img: "images/harry.jpg", bg: "6d597a", fg: "fff" },
+          { id: "bruno", name: "ברונו מארס", img: "images/bruno.jpg", bg: "bc6c25", fg: "fff" },
+          { id: "static", name: "סטטיק", img: "images/static.jpg", bg: "3f37c9", fg: "fff" }
         ]
       },
       {
-        title: "סיבוב 7: קראש ישראלי",
+        title: "10. גמר גדול",
         chars: [
-          { id: "yehuda", name: "יהודה לוי", img: "images/yehuda.jpg", bg: "8338ec", fg: "fff" },
-          { id: "ran_danker", name: "רן דנקר", img: "images/ran.jpg", bg: "2a9d8f", fg: "fff" },
-          { id: "oz_zehavi", name: "עוז זהבי", img: "images/zehavi.jpg", bg: "e56b6f", fg: "fff" }
-        ]
-      },
-      {
-        title: "סיבוב 8: קולנוע קלאסי לוהט",
-        chars: [
-          { id: "brad_pitt", name: "בראד פיט", img: "images/pitt.jpg", bg: "264653", fg: "fff" },
-          { id: "george_clooney", name: "ג'ורג' קלוני", img: "images/clooney.jpg", bg: "457b9d", fg: "fff" },
-          { id: "ryan_gosling", name: "ראיין גוסלינג", img: "images/gosling.jpg", bg: "ff006e", fg: "fff" }
-        ]
-      },
-      {
-        title: "סיבוב 9: מוזיקה ואנרגיה",
-        chars: [
-          { id: "harry_styles", name: "הארי סטיילס", img: "images/harry.jpg", bg: "6d597a", fg: "fff" },
-          { id: "bruno_mars", name: "ברונו מארס", img: "images/bruno.jpg", bg: "bc6c25", fg: "fff" },
-          { id: "static_artist", name: "סטטיק", img: "images/static.jpg", bg: "3f37c9", fg: "fff" }
-        ]
-      },
-      {
-        title: "סיבוב 10: גמר ענק",
-        chars: [
-          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "images/ronaldo.jpg", bg: "e63946", fg: "fff" },
-          { id: "orlando_bloom", name: "אורלנדו בלום", img: "images/bloom.jpg", bg: "4ea8de", fg: "111" },
-          { id: "keanu_reeves", name: "קיאנו ריבס", img: "images/keanu.jpg", bg: "5c677d", fg: "fff" }
+          { id: "bloom", name: "אורלנדו בלום", img: "images/bloom.jpg", bg: "4ea8de", fg: "111" },
+          { id: "momoa", name: "ג'ייסון מומואה", img: "images/momoa.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "shalamet", name: "טימותי שאלאמה", img: "images/shalamet.jpg", bg: "ffb703", fg: "111" }
         ]
       }
     ];
