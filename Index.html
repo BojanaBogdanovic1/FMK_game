@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fuck Marry Kill - מסיבת רווקות 💍</title>
+  <style>
+    :root {
+      --bg: #120d1d;
+      --card: #1f1733;
+      --accent: #ff4d8d;
+      --fuck: #ff3b6b;
+      --marry: #ffb703;
+      --kill: #8d99ae;
+      --text: #fff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px;
+    }
+    .container { width: 100%; max-width: 480px; }
+    h1, h2, h3 { text-align: center; margin: 8px 0; }
+    .subtitle { text-align: center; color: #b8adc9; font-size: 0.95rem; margin-bottom: 16px; }
+
+    /* Login */
+    .card { background: var(--card); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    input[type="text"] {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #352952;
+      background: #161026; color: #fff; font-size: 1rem; margin-bottom: 14px; text-align: center;
+    }
+    .avatars-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+    .avatar-opt {
+      font-size: 1.8rem; background: #161026; border: 2px solid transparent; border-radius: 14px;
+      padding: 8px 0; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .avatar-opt.selected { border-color: var(--accent); background: #2d1f47; transform: scale(1.08); }
+    .checkbox-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; font-size: 0.9rem; color: #d1c4e9; }
+
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 1.05rem; font-weight: bold;
+      background: linear-gradient(135deg, #ff4d8d, #9b5de5); color: white; cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #2f2447; margin-top: 10px; }
+
+    /* Characters */
+    .chars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .char-card {
+      background: #271d3f; border-radius: 16px; overflow: hidden; text-align: center;
+      border: 2px solid #3a2d5c; position: relative; transition: 0.2s; padding-bottom: 8px;
+    }
+    .char-card.drag-over { border-color: var(--accent); transform: scale(1.04); }
+    .char-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #161026; display: block; }
+    .char-name { font-size: 0.85rem; font-weight: bold; margin-top: 6px; padding: 0 4px; }
+    .assigned-badge {
+      margin: 6px 6px 0; padding: 4px 6px; border-radius: 10px; font-size: 0.78rem; font-weight: bold;
+      display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    }
+
+    /* Labels dock */
+    .labels-dock { display: flex; justify-content: center; gap: 10px; margin: 18px 0; min-height: 46px; flex-wrap: wrap; }
+    .label-pill {
+      padding: 10px 16px; border-radius: 999px; font-weight: bold; font-size: 0.95rem;
+      cursor: grab; user-select: none; touch-action: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .label-pill.fuck { background: var(--fuck); }
+    .label-pill.marry { background: var(--marry); color: #1a1200; }
+    .label-pill.kill { background: var(--kill); color: #111; }
+    .label-pill.selected { border-color: #fff; transform: scale(1.08); }
+
+    /* Results */
+    .result-card {
+      display: flex; gap: 12px; background: #231a3a; border-radius: 16px; padding: 10px; margin-bottom: 12px; align-items: center;
+    }
+    .result-card img { width: 72px; height: 92px; object-fit: cover; border-radius: 12px; }
+    .result-info { flex: 1; }
+    .vote-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; flex-wrap: wrap; }
+    .voter-chip {
+      background: #352952; padding: 2px 8px; border-radius: 99px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 3px;
+    }
+
+    /* Spotlight modal */
+    .spotlight {
+      position: fixed; inset: 0; background: rgba(12, 8, 22, 0.92); display: flex; align-items: center;
+      justify-content: center; padding: 20px; z-index: 999; text-align: center;
+    }
+    .spotlight-card {
+      background: linear-gradient(145deg, #2d1f47, #1c1430); border: 2px solid var(--accent);
+      border-radius: 26px; padding: 30px 24px; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .spotlight-avatar { font-size: 4.5rem; margin-bottom: 10px; }
+    .admin-bar {
+      margin-top: 20px; padding-top: 14px; border-top: 1px dashed #443568;
+    }
+    .status-pill {
+      display: inline-block; background: #2a1e44; padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; color: #d8c8f5; margin-bottom: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💍 Fuck, Marry, Kill</h1>
+    <div id="roundIndicator" class="subtitle hidden"></div>
+
+    <!-- SCREEN 1: JOIN -->
+    <div id="joinScreen" class="card">
+      <h2>ברוכה הבאה למשחק!</h2>
+      <p class="subtitle">רשמי את השם שלך ובחרי אייקון</p>
+      <input type="text" id="playerName" placeholder="השם שלך..." maxlength="15" />
+      <div class="avatars-grid" id="avatarGrid"></div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="isAdminCheck" />
+        אני מנהלת המשחק (רק אני מעבירה שלבים)
+      </label>
+      <button id="joinBtn">כניסה למשחק 🎉</button>
+    </div>
+
+    <!-- SCREEN 2: VOTE -->
+    <div id="voteScreen" class="card hidden">
+      <div style="text-align:center;">
+        <span class="status-pill" id="playersCountPill">הצביעו: 0/0</span>
+      </div>
+      <p class="subtitle" style="margin-bottom:8px;">גררי את התגיות לדמויות (או הקישי על תגית ואז על דמות)</p>
+      <div class="chars-grid" id="charsGrid"></div>
+      <div class="labels-dock" id="labelsDock"></div>
+      <button id="submitVoteBtn" disabled>שלחי הצבעה 🚀</button>
+      <div id="waitingMsg" class="subtitle hidden" style="margin-top:12px;">ההצבעה שלך נשלחה! מחכות לשאר הבנות... 🍷</div>
+
+      <div id="adminVoteControls" class="admin-bar hidden">
+        <button id="revealBtn" class="btn-secondary">חשיפת תוצאות 👀</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS -->
+    <div id="resultsScreen" class="card hidden">
+      <h2>התוצאות! 🔥</h2>
+      <div id="resultsList"></div>
+      <div id="adminResultsControls" class="admin-bar hidden">
+        <button id="pickExplainerBtn">הגרילי מי מסבירה את הבחירה שלה 🎤</button>
+        <button id="nextRoundBtn" class="btn-secondary">לשלישייה הבאה ➡️</button>
+      </div>
+      <p id="nonAdminWaitMsg" class="subtitle hidden" style="margin-top:14px;">רק מי שפתחה את הלינק מעבירה שלב...</p>
+    </div>
+
+    <!-- SCREEN 4: END -->
+    <div id="endScreen" class="card hidden" style="text-align:center;">
+      <h2>נגמרו השלישיות! 🥂</h2>
+      <p class="subtitle">איזה ערב אגדי. לחיים לכלה!</p>
+      <div id="adminEndControls" class="admin-bar hidden">
+        <button id="restartBtn">התחילי משחק חדש 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOTLIGHT POPUP -->
+  <div id="spotlightModal" class="spotlight hidden">
+    <div class="spotlight-card">
+      <div class="spotlight-avatar" id="spotAvatar"></div>
+      <h2 id="spotTitle"></h2>
+      <p class="subtitle">תפתחי מיקרופון / תרימי צ'ייסר ותסבירי את ההצבעה שלך! 😂</p>
+      <button id="closeSpotlightBtn" class="hidden">סגרי והמשיכי</button>
+      <p id="spotWaitText" class="subtitle" style="font-size:0.8rem; margin-top:10px;">המנהלת תסגור כשתסיימי...</p>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6pdSbmaDcYpzKrJ9kVhpznulUfkn1U8o",
+      authDomain: "fmk-party.firebaseapp.com",
+      databaseURL: "https://fmk-party-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "fmk-party",
+      storageBucket: "fmk-party.firebasestorage.app",
+      messagingSenderId: "796686467069",
+      appId: "1:796686467069:web:c5635c5334bd9b6c93a394",
+      measurementId: "G-CNE7QKVS8P"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const roomRef = db.ref("bachelorette_fmk_room");
+
+    const AVATARS = ["👑", "🥂", "💃", "🔥", "💅", "🦄", "🍓", "🦋", "😎", "💖"];
+
+    const ROUNDS = [
+      {
+        title: "סיבוב 1: השילוש הישראלי הקלאסי",
+        chars: [
+          { id: "yehuda", name: "יהודה לוי", img: "https://ui-avatars.com/api/?name=Yehuda+Levi&background=ff4d8d&color=fff&size=300" },
+          { id: "ran", name: "רן דנקר", img: "https://ui-avatars.com/api/?name=Ran+Danker&background=9b5de5&color=fff&size=300" },
+          { id: "omer", name: "עומר אדם", img: "https://ui-avatars.com/api/?name=Omer+Adam&background=ffb703&color=111&size=300" }
+        ]
+      },
+      {
+        title: "סיבוב 2: אינטרנשיונל כבד",
+        chars: [
+          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "https://ui-avatars.com/api/?name=CR7&background=e63946&color=fff&size=300" },
+          { id: "clooney", name: "ג'ורג' קלוני", img: "https://ui-avatars.com/api/?name=George+Clooney&background=457b9d&color=fff&size=300" },
+          { id: "trump", name: "דונלד טראמפ", img: "https://ui-avatars.com/api/?name=Donald+Trump&background=f4a261&color=111&size=300" }
+        ]
+      },
+      {
+        title: "סיבוב 3: הגברים של הוליווד",
+        chars: [
+          { id: "dicaprio", name: "לאונרדו דיקפריו", img: "https://ui-avatars.com/api/?name=Leo+D&background=2a9d8f&color=fff&size=300" },
+          { id: "pitt", name: "בראד פיט", img: "https://ui-avatars.com/api/?name=Brad+Pitt&background=264653&color=fff&size=300" },
+          { id: "gosling", name: "ראיין גוסלינג", img: "https://ui-avatars.com/api/?name=Ryan+G&background=ff006e&color=fff&size=300" }
+        ]
+      }
+    ];
+
+    const LABELS = [
+      { id: "fuck", text: "🔥 Fuck" },
+      { id: "marry", text: "💍 Marry" },
+      { id: "kill", text: "💀 Kill" }
+    ];
+
+    let me = null;
+    let selectedAvatar = AVATARS[0];
+    let currentRoundIndex = 0;
+    let myAssignments = { fuck: null, marry: null, kill: null };
+    let selectedLabelId = null;
+    let latestState = {};
+
+    const avatarGrid = document.getElementById("avatarGrid");
+    AVATARS.forEach(emoji => {
+      const div = document.createElement("div");
+      div.className = "avatar-opt" + (emoji === selectedAvatar ? " selected" : "");
+      div.textContent = emoji;
+      div.onclick = () => {
+        document.querySelectorAll(".avatar-opt").forEach(el => el.classList.remove("selected"));
+        div.classList.add("selected");
+        selectedAvatar = emoji;
+      };
+      avatarGrid.appendChild(div);
+    });
+
+    document.getElementById("joinBtn").onclick = () => {
+      const name = document.getElementById("playerName").value.trim();
+      if (!name) return alert("רשמי שם לפני הכניסה 😊");
+      const isAdmin = document.getElementById("isAdminCheck").checked;
+      const id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      me = { id, name, avatar: selectedAvatar, isAdmin };
+
+      roomRef.child("players/" + id).set({ name, avatar: selectedAvatar });
+      document.getElementById("joinScreen").classList.add("hidden");
+      document.getElementById("roundIndicator").classList.remove("hidden");
+
+      roomRef.once("value", snap => {
+        if (!snap.exists() || !snap.val().phase) {
+          roomRef.update({ round: 0, phase: "vote", spotlightPlayerId: null });
+        }
+      });
+
+      listenToRoom();
+    };
+
+    function listenToRoom() {
+      roomRef.on("value", snap => {
+        const data = snap.val() || { round: 0, phase: "vote", players: {}, votes: {} };
+        latestState = data;
+
+        const roundIdx = data.round || 0;
+        const phase = data.phase || "vote";
+        const players = data.players || {};
+        const roundVotes = (data.votes && data.votes[roundIdx]) || {};
+
+        if (roundIdx !== currentRoundIndex) {
+          currentRoundIndex = roundIdx;
+          myAssignments = { fuck: null, marry: null, kill: null };
+          selectedLabelId = null;
+        }
+
+        document.getElementById("voteScreen").classList.toggle("hidden", phase !== "vote");
+        document.getElementById("resultsScreen").classList.toggle("hidden", phase !== "results");
+        document.getElementById("endScreen").classList.toggle("hidden", phase !== "end");
+
+        if (phase === "end") {
+          document.getElementById("roundIndicator").textContent = "סיום המשחק";
+          document.getElementById("adminEndControls").classList.toggle("hidden", !me.isAdmin);
+          return;
+        }
+
+        const roundObj = ROUNDS[roundIdx];
+        document.getElementById("roundIndicator").textContent = `${roundObj.title} (${roundIdx + 1}/${ROUNDS.length})`;
+
+        const totalPlayers = Object.keys(players).length;
+        const totalVoted = Object.keys(roundVotes).length;
+        document.getElementById("playersCountPill").textContent = `הצביעו: ${totalVoted}/${totalPlayers}`;
+
+        if (phase === "vote") {
+          renderVoteScreen(roundObj, !!roundVotes[me.id]);
+        } else if (phase === "results") {
+          renderResultsScreen(roundObj, players, roundVotes);
+        }
+
+        const spotModal = document.getElementById("spotlightModal");
+        if (data.spotlightPlayerId && players[data.spotlightPlayerId]) {
+          const sp = players[data.spotlightPlayerId];
+          document.getElementById("spotAvatar").textContent = sp.avatar;
+          document.getElementById("spotTitle").textContent = `יאללה ${sp.name}, תסבירי!`;
+          document.getElementById("closeSpotlightBtn").classList.toggle("hidden", !me.isAdmin);
+          document.getElementById("spotWaitText").classList.toggle("hidden", me.isAdmin);
+          spotModal.classList.remove("hidden");
+        } else {
+          spotModal.classList.add("hidden");
+        }
+      });
+    }
+
+    function renderVoteScreen(roundObj, alreadyVoted) {
+      document.getElementById("adminVoteControls").classList.toggle("hidden", !me.isAdmin);
+      document.getElementById("waitingMsg").classList.toggle("hidden", !alreadyVoted);
+      document.getElementById("submitVoteBtn").classList.toggle("hidden", alreadyVoted);
+
+      const charsGrid = document.getElementById("charsGrid");
+      charsGrid.innerHTML = "";
+      roundObj.chars.forEach(c => {
+        const assignedLabelKey = Object.keys(myAssignments).find(k => myAssignments[k] === c.id);
+        const card = document.createElement("div");
+        card.className = "char-card";
+        card.dataset.charId = c.id;
+        card.innerHTML = `
+          <img class="char-img" src="${c.img}" alt="${c.name}" />
+          <div class="char-name">${c.name}</div>
+          ${assignedLabelKey ? `<div class="assigned-badge ${assignedLabelKey}">${LABELS.find(l => l.id === assignedLabelKey).text} ✕</div>` : ""}
+        `;
+
+        if (!alreadyVoted) {
+          card.onclick = () => {
+            if (selectedLabelId) {
+              assignLabelToChar(selectedLabelId, c.id);
+            } else if (assignedLabelKey) {
+              myAssignments[assignedLabelKey] = null;
+              renderVoteScreen(roundObj, false);
+            }
+          };
+          card.ondragover = e => { e.preventDefault(); card.classList.add("drag-over"); };
+          card.ondragleave = () => card.classList.remove("drag-over");
+          card.ondrop = e => {
+            e.preventDefault();
+            card.classList.remove("drag-over");
+            const lid = e.dataTransfer.getData("text/plain");
+            if (lid) assignLabelToChar(lid, c.id);
+          };
+        }
+        charsGrid.appendChild(card);
+      });
+
+      const dock = document.getElementById("labelsDock");
+      dock.innerHTML = "";
+      if (!alreadyVoted) {
+        LABELS.forEach(l => {
+          if (myAssignments[l.id]) return;
+          const pill = document.createElement("div");
+          pill.className = `label-pill ${l.id}` + (selectedLabelId === l.id ? " selected" : "");
+          pill.textContent = l.text;
+          pill.draggable = true;
+          pill.onclick = () => {
+            selectedLabelId = selectedLabelId === l.id ? null : l.id;
+            renderVoteScreen(roundObj, false);
+          };
+          pill.ondragstart = e => {
+            e.dataTransfer.setData("text/plain", l.id);
+            selectedLabelId = l.id;
+          };
+          dock.appendChild(pill);
+        });
+      }
+
+      const allAssigned = myAssignments.fuck && myAssignments.marry && myAssignments.kill;
+      document.getElementById("submitVoteBtn").disabled = !allAssigned;
+    }
+
+    function assignLabelToChar(labelId, charId) {
+      Object.keys(myAssignments).forEach(k => {
+        if (myAssignments[k] === charId) myAssignments[k] = null;
+      });
+      myAssignments[labelId] = charId;
+      selectedLabelId = null;
+      renderVoteScreen(ROUNDS[currentRoundIndex], false);
+    }
+
+    document.getElementById("submitVoteBtn").onclick = () => {
+      roomRef.child(`votes/${currentRoundIndex}/${me.id}`).set(myAssignments);
+    };
+
+    function renderResultsScreen(roundObj, players, roundVotes) {
+      document.getElementById("adminResultsControls").classList.toggle("hidden", !me.isAdmin);
+      document.getElementById("nonAdminWaitMsg").classList.toggle("hidden", me.isAdmin);
+
+      const list = document.getElementById("resultsList");
+      list.innerHTML = "";
+      roundObj.chars.forEach(c => {
+        const grouped = { fuck: [], marry: [], kill: [] };
+        Object.keys(roundVotes).forEach(pid => {
+          const v = roundVotes[pid];
+          const p = players[pid];
+          if (!p) return;
+          if (v.fuck === c.id) grouped.fuck.push(p);
+          if (v.marry === c.id) grouped.marry.push(p);
+          if (v.kill === c.id) grouped.kill.push(p);
+        });
+
+        const rowHtml = LABELS.map(l => {
+          const voters = grouped[l.id].map(p => `<span class="voter-chip">${p.avatar} ${p.name}</span>`).join("");
+          return `<div class="vote-row"><strong>${l.text} (${grouped[l.id].length}):</strong> ${voters || "<span style='opacity:0.5'>—</span>"}</div>`;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+          <img src="${c.img}" alt="${c.name}" />
+          <div class="result-info">
+            <div style="font-weight:bold; font-size:1.05rem;">${c.name}</div>
+            ${rowHtml}
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("revealBtn").onclick = () => roomRef.update({ phase: "results" });
+    document.getElementById("pickExplainerBtn").onclick = () => {
+      const pids = Object.keys(latestState.players || {});
+      if (!pids.length) return;
+      const randomPid = pids[Math.floor(Math.random() * pids.length)];
+      roomRef.update({ spotlightPlayerId: randomPid });
+    };
+    document.getElementById("closeSpotlightBtn").onclick = () => roomRef.update({ spotlightPlayerId: null });
+    document.getElementById("nextRoundBtn").onclick = () => {
+      const next = currentRoundIndex + 1;
+      if (next >= ROUNDS.length) {
+        roomRef.update({ phase: "end", spotlightPlayerId: null });
+      } else {
+        roomRef.update({ round: next, phase: "vote", spotlightPlayerId: null });
+      }
+    };
+    document.getElementById("restartBtn").onclick = () => {
+      roomRef.update({ round: 0, phase: "vote", votes: {}, spotlightPlayerId: null });
+    };
+  </script>
+</body>
+</html>
