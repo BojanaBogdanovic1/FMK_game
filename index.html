@@ -44,6 +44,18 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-secondary { background: #2f2447; margin-top: 10px; }
 
+    /* Status & Timer */
+    .status-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .status-pill {
+      display: inline-block; background: #2a1e44; padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; color: #d8c8f5; font-weight: bold;
+    }
+    .timer-pill { background: #312154; color: #fff; min-width: 96px; text-align: center; transition: 0.2s; }
+    .timer-pill.warning { background: #e63946; color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
     /* Characters */
     .chars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
     .char-card {
@@ -107,9 +119,6 @@
     .admin-bar {
       margin-top: 20px; padding-top: 14px; border-top: 1px dashed #443568;
     }
-    .status-pill {
-      display: inline-block; background: #2a1e44; padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; color: #d8c8f5; margin-bottom: 10px;
-    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -133,8 +142,9 @@
 
     <!-- SCREEN 2: VOTE -->
     <div id="voteScreen" class="card hidden">
-      <div style="text-align:center;">
+      <div class="status-row">
         <span class="status-pill" id="playersCountPill">הצביעו: 0/0</span>
+        <span class="status-pill timer-pill" id="timerPill">⏱️ 01:30</span>
       </div>
       <p class="subtitle" style="margin-bottom:8px;">גררי את התגיות לדמויות (או הקישי על תגית ואז על דמות)</p>
       <div class="chars-grid" id="charsGrid"></div>
@@ -144,6 +154,7 @@
 
       <div id="adminVoteControls" class="admin-bar hidden">
         <button id="revealBtn" class="btn-secondary">חשיפת תוצאות 👀</button>
+        <button id="resetTimerBtn" class="btn-secondary">איפוס שעון (1:30) ⏱️</button>
       </div>
     </div>
 
@@ -199,6 +210,7 @@
     const db = firebase.database();
     const roomRef = db.ref("bachelorette_fmk_room");
 
+    const VOTE_DURATION_MS = 90 * 1000; // דקה וחצי לכל הצבעה
     const AVATARS = ["👑", "🥂", "💃", "🔥", "💅", "🦄", "🍓", "🦋", "😎", "💖"];
 
     function fallbackImg(name, bg = "2d1f47", fg = "fff") {
@@ -206,7 +218,7 @@
       return `https://ui-avatars.com/api/?name=${encoded}&background=${bg}&color=${fg}&size=300`;
     }
 
-    // 8 סיבובים = 24 דמויות. התמונות מוגדרות כנתיב יחסי לתיקיית images/ בריפו (עם נפילה אוטומטית אם קובץ חסר)
+    // 10 סיבובים = 30 דמויות שונות בלי כפילויות
     const ROUNDS = [
       {
         title: "סיבוב 1: השילוש הישראלי הקלאסי",
@@ -261,15 +273,31 @@
         chars: [
           { id: "keanu", name: "קיאנו ריבס", img: "images/keanu.jpg", bg: "22223b", fg: "fff" },
           { id: "denzel", name: "דנזל וושינגטון", img: "images/denzel.jpg", bg: "9a8c98", fg: "111" },
-          { id: "gi-hun", name: "ליאור אשכנזי", img: "images/ashkenazi.jpg", bg: "bc6c25", fg: "fff" }
+          { id: "ashkenazi", name: "ליאור אשכנזי", img: "images/ashkenazi.jpg", bg: "bc6c25", fg: "fff" }
         ]
       },
       {
-        title: "סיבוב 8: גמר גדול",
+        title: "סיבוב 8: אקשן והפתעות",
         chars: [
-          { id: "chalamet", name: "טימותי שאלאמה", img: "images/chalamet.jpg", bg: "ff758f", fg: "111" },
+          { id: "butler", name: "אוסטין באטלר", img: "images/butler.jpg", bg: "ff758f", fg: "111" },
           { id: "rock", name: "דה רוק", img: "images/rock.jpg", bg: "5c677d", fg: "fff" },
-          { id: "ibrahim", name: "איתי תורג'מן", img: "images/turjeman.jpg", bg: "7209b7", fg: "fff" }
+          { id: "turjeman", name: "איתי תורג'מן", img: "images/turjeman.jpg", bg: "7209b7", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 9: אייקונים וסטייל",
+        chars: [
+          { id: "cavill", name: "הנרי קאביל", img: "images/cavill.jpg", bg: "0077b6", fg: "fff" },
+          { id: "bardem", name: "חאווייר ברדם", img: "images/bardem.jpg", bg: "6d597a", fg: "fff" },
+          { id: "zehavi", name: "עוז זהבי", img: "images/zehavi.jpg", bg: "e56b6f", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 10: גמר גדול",
+        chars: [
+          { id: "momoa", name: "ג'ייסון מומואה", img: "images/momoa.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "bloom", name: "אורלנדו בלום", img: "images/bloom.jpg", bg: "4ea8de", fg: "111" },
+          { id: "chalamet", name: "טימותי שאלאמה", img: "images/chalamet.jpg", bg: "ffb703", fg: "111" }
         ]
       }
     ];
@@ -286,9 +314,7 @@
     let myAssignments = { fuck: null, marry: null, kill: null };
     let selectedLabelId = null;
     let latestState = {};
-
-    // Pointer drag state (works on iPad/iPhone/Android/Desktop)
-    let activeDrag = null; // { labelId, text, startX, startY, moved, ghostEl, hoverCharId }
+    let activeDrag = null;
 
     const avatarGrid = document.getElementById("avatarGrid");
     AVATARS.forEach(emoji => {
@@ -316,12 +342,39 @@
 
       roomRef.once("value", snap => {
         if (!snap.exists() || !snap.val().phase) {
-          roomRef.update({ round: 0, phase: "vote", spotlightPlayerId: null });
+          roomRef.update({
+            round: 0,
+            phase: "vote",
+            spotlightPlayerId: null,
+            roundEndsAt: Date.now() + VOTE_DURATION_MS
+          });
+        } else if (snap.val().phase === "vote" && !snap.val().roundEndsAt) {
+          roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS });
         }
       });
 
       listenToRoom();
     };
+
+    function updateTimerDisplay() {
+      const timerPill = document.getElementById("timerPill");
+      if (!timerPill || latestState.phase !== "vote" || !latestState.roundEndsAt) return;
+
+      const remainingMs = Math.max(0, latestState.roundEndsAt - Date.now());
+      if (remainingMs === 0) {
+        timerPill.textContent = "⏰ נגמר הזמן!";
+        timerPill.classList.add("warning");
+        return;
+      }
+
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      timerPill.textContent = `⏱️ ${mins}:${secs}`;
+      timerPill.classList.toggle("warning", totalSec <= 15);
+    }
+
+    setInterval(updateTimerDisplay, 250);
 
     function listenToRoom() {
       roomRef.on("value", snap => {
@@ -358,6 +411,7 @@
 
         if (phase === "vote") {
           renderVoteScreen(roundObj, !!roundVotes[me.id]);
+          updateTimerDisplay();
         } else if (phase === "results") {
           renderResultsScreen(roundObj, players, roundVotes);
         }
@@ -453,7 +507,6 @@
           assignLabelToChar(drag.labelId, card.dataset.charId);
         }
       } else {
-        // Tap fallback: toggle selection
         selectedLabelId = selectedLabelId === drag.labelId ? null : drag.labelId;
         renderVoteScreen(ROUNDS[currentRoundIndex], false);
       }
@@ -585,6 +638,9 @@
     }
 
     document.getElementById("revealBtn").onclick = () => roomRef.update({ phase: "results" });
+    document.getElementById("resetTimerBtn").onclick = () => {
+      roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS });
+    };
     document.getElementById("pickExplainerBtn").onclick = () => {
       const pids = Object.keys(latestState.players || {});
       if (!pids.length) return;
@@ -595,13 +651,24 @@
     document.getElementById("nextRoundBtn").onclick = () => {
       const next = currentRoundIndex + 1;
       if (next >= ROUNDS.length) {
-        roomRef.update({ phase: "end", spotlightPlayerId: null });
+        roomRef.update({ phase: "end", spotlightPlayerId: null, roundEndsAt: null });
       } else {
-        roomRef.update({ round: next, phase: "vote", spotlightPlayerId: null });
+        roomRef.update({
+          round: next,
+          phase: "vote",
+          spotlightPlayerId: null,
+          roundEndsAt: Date.now() + VOTE_DURATION_MS
+        });
       }
     };
     document.getElementById("restartBtn").onclick = () => {
-      roomRef.update({ round: 0, phase: "vote", votes: {}, spotlightPlayerId: null });
+      roomRef.update({
+        round: 0,
+        phase: "vote",
+        votes: {},
+        spotlightPlayerId: null,
+        roundEndsAt: Date.now() + VOTE_DURATION_MS
+      });
     };
   </script>
 </body>
