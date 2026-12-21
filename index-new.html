@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fuck Marry Kill - מסיבת רווקות 💍</title>
+  <style>
+    :root {
+      --bg: #120d1d;
+      --card: #1f1733;
+      --accent: #ff4d8d;
+      --fuck: #ff3b6b;
+      --marry: #ffb703;
+      --kill: #8d99ae;
+      --text: #fff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px;
+    }
+    .container { width: 100%; max-width: 480px; }
+    h1, h2, h3 { text-align: center; margin: 8px 0; }
+    .subtitle { text-align: center; color: #b8adc9; font-size: 0.95rem; margin-bottom: 16px; }
+
+    /* Login */
+    .card { background: var(--card); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    input[type="text"] {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #352952;
+      background: #161026; color: #fff; font-size: 1rem; margin-bottom: 14px; text-align: center;
+    }
+    .avatars-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; max-height: 230px; overflow-y: auto; padding: 2px; }
+    .avatar-opt {
+      font-size: 1.65rem; background: #161026; border: 2px solid transparent; border-radius: 14px;
+      padding: 8px 0; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .avatar-opt.selected { border-color: var(--accent); background: #2d1f47; transform: scale(1.06); }
+    .checkbox-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; font-size: 0.9rem; color: #d1c4e9; }
+
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 1.05rem; font-weight: bold;
+      background: linear-gradient(135deg, #ff4d8d, #9b5de5); color: white; cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #2f2447; margin-top: 10px; }
+    .btn-danger { background: #6b1d33; margin-top: 10px; }
+
+    /* Status & Timer */
+    .status-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .status-pill {
+      display: inline-block; background: #2a1e44; padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; color: #d8c8f5; font-weight: bold;
+    }
+    .timer-pill { background: #312154; color: #fff; min-width: 96px; text-align: center; transition: 0.2s; }
+    .timer-pill.warning { background: #e63946; color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Characters */
+    .chars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+    .char-card {
+      background: #271d3f; border-radius: 16px; overflow: hidden; text-align: center;
+      border: 2px solid #3a2d5c; position: relative; transition: 0.15s; padding-bottom: 8px;
+    }
+    .char-card.drag-over { border-color: var(--accent); transform: scale(1.04); box-shadow: 0 0 0 2px rgba(255,77,141,0.35); }
+    .char-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #161026; display: block; }
+    .char-name { font-size: 0.85rem; font-weight: bold; margin-top: 6px; padding: 0 4px; }
+    .assigned-badge {
+      margin: 6px 6px 0; padding: 4px 6px; border-radius: 10px; font-size: 0.78rem; font-weight: bold;
+      display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    }
+    .assigned-badge.fuck { background: var(--fuck); color: #fff; }
+    .assigned-badge.marry { background: var(--marry); color: #1a1200; }
+    .assigned-badge.kill { background: var(--kill); color: #111; }
+
+    /* Labels dock */
+    .labels-dock { display: flex; justify-content: center; gap: 10px; margin: 18px 0; min-height: 46px; flex-wrap: wrap; }
+    .label-pill {
+      padding: 10px 16px; border-radius: 999px; font-weight: bold; font-size: 0.95rem;
+      cursor: grab; user-select: none; touch-action: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .label-pill.fuck { background: var(--fuck); color: #fff; }
+    .label-pill.marry { background: var(--marry); color: #1a1200; }
+    .label-pill.kill { background: var(--kill); color: #111; }
+    .label-pill.selected { border-color: #fff; transform: scale(1.08); }
+
+    /* Floating drag ghost for touch/pointer */
+    .drag-ghost {
+      position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -50%) scale(1.08);
+      padding: 10px 16px; border-radius: 999px; font-weight: bold; font-size: 0.95rem;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55); border: 2px solid #fff;
+    }
+    .drag-ghost.fuck { background: var(--fuck); color: #fff; }
+    .drag-ghost.marry { background: var(--marry); color: #1a1200; }
+    .drag-ghost.kill { background: var(--kill); color: #111; }
+
+    /* Results */
+    .result-card {
+      display: flex; gap: 12px; background: #231a3a; border-radius: 16px; padding: 10px; margin-bottom: 12px; align-items: center;
+    }
+    .result-card img { width: 72px; height: 92px; object-fit: cover; border-radius: 12px; background: #161026; }
+    .result-info { flex: 1; }
+    .vote-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; flex-wrap: wrap; }
+    .voter-chip {
+      background: #352952; padding: 2px 8px; border-radius: 99px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 3px;
+    }
+
+    /* Spotlight modal */
+    .spotlight {
+      position: fixed; inset: 0; background: rgba(12, 8, 22, 0.92); display: flex; align-items: center;
+      justify-content: center; padding: 20px; z-index: 999; text-align: center;
+    }
+    .spotlight-card {
+      background: linear-gradient(145deg, #2d1f47, #1c1430); border: 2px solid var(--accent);
+      border-radius: 26px; padding: 30px 24px; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .spotlight-avatar { font-size: 4.5rem; margin-bottom: 10px; }
+    .admin-bar {
+      margin-top: 20px; padding-top: 14px; border-top: 1px dashed #443568;
+    }
+    .error-banner {
+      background: #591628; border: 1px solid #ff4d8d; color: #ffe3ec; border-radius: 12px;
+      padding: 10px 12px; font-size: 0.85rem; margin-bottom: 12px; text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💍 Fuck, Marry, Kill</h1>
+    <div id="errorBanner" class="error-banner hidden"></div>
+    <div id="roundIndicator" class="subtitle hidden"></div>
+
+    <!-- SCREEN 1: JOIN -->
+    <div id="joinScreen" class="card">
+      <h2>ברוכה הבאה למשחק!</h2>
+      <p class="subtitle">רשמי את השם שלך ובחרי אייקון (20 אפשרויות)</p>
+      <input type="text" id="playerName" placeholder="השם שלך..." maxlength="15" />
+      <div class="avatars-grid" id="avatarGrid"></div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="isAdminCheck" />
+        אני מנהלת המשחק (רק אני מעבירה שלבים)
+      </label>
+      <button id="joinBtn">כניסה למשחק 🎉</button>
+    </div>
+
+    <!-- SCREEN 2: VOTE -->
+    <div id="voteScreen" class="card hidden">
+      <div class="status-row">
+        <span class="status-pill" id="playersCountPill">הצביעו: 0/0</span>
+        <span class="status-pill timer-pill" id="timerPill">⏱️ 01:30</span>
+      </div>
+      <p class="subtitle" style="margin-bottom:8px;">גררי את התגיות לדמויות (או הקישי על תגית ואז על דמות)</p>
+      <div class="chars-grid" id="charsGrid"></div>
+      <div class="labels-dock" id="labelsDock"></div>
+      <button id="submitVoteBtn" disabled>שלחי הצבעה 🚀</button>
+      <div id="waitingMsg" class="subtitle hidden" style="margin-top:12px;">ההצבעה שלך נשלחה! מחכות לשאר הבנות... 🍷</div>
+
+      <div id="adminVoteControls" class="admin-bar hidden">
+        <button id="revealBtn" class="btn-secondary">חשיפת תוצאות 👀</button>
+        <button id="resetTimerBtn" class="btn-secondary">איפוס שעון (1:30) ⏱️</button>
+        <button id="restartBtnFromVote" class="btn-danger">התחלת משחק חדש 🔄</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS -->
+    <div id="resultsScreen" class="card hidden">
+      <h2>התוצאות! 🔥</h2>
+      <div id="resultsList"></div>
+      <div id="adminResultsControls" class="admin-bar hidden">
+        <button id="pickExplainerBtn">הגרילי מי מסבירה את הבחירה שלה 🎤</button>
+        <button id="nextRoundBtn" class="btn-secondary">לשלישייה הבאה ➡️</button>
+        <button id="restartBtnFromResults" class="btn-danger">התחלת משחק חדש 🔄</button>
+      </div>
+      <p id="nonAdminWaitMsg" class="subtitle hidden" style="margin-top:14px;">רק מי שפתחה את הלינק מעבירה שלב...</p>
+    </div>
+
+    <!-- SCREEN 4: END -->
+    <div id="endScreen" class="card hidden" style="text-align:center;">
+      <h2>נגמרו השלישיות! 🥂</h2>
+      <p class="subtitle">איזה ערב אגדי. לחיים לכלה!</p>
+      <div id="adminEndControls" class="admin-bar hidden">
+        <button id="restartBtn">התחילי משחק חדש 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOTLIGHT POPUP -->
+  <div id="spotlightModal" class="spotlight hidden">
+    <div class="spotlight-card">
+      <div class="spotlight-avatar" id="spotAvatar"></div>
+      <h2 id="spotTitle"></h2>
+      <p class="subtitle">תפתחי מיקרופון / תרימי צ'ייסר ותסבירי את ההצבעה שלך! 😂</p>
+      <button id="closeSpotlightBtn" class="hidden">סגרי והמשיכי</button>
+      <p id="spotWaitText" class="subtitle" style="font-size:0.8rem; margin-top:10px;">המנהלת תסגור כשתסיימי...</p>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6pdSbmaDcYpzKrJ9kVhpznulUfkn1U8o",
+      authDomain: "fmk-party.firebaseapp.com",
+      databaseURL: "https://fmk-party-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "fmk-party",
+      storageBucket: "fmk-party.firebasestorage.app",
+      messagingSenderId: "796686467069",
+      appId: "1:796686467069:web:c5635c5334bd9b6c93a394",
+      measurementId: "G-CNE7QKVS8P"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const roomRef = db.ref("bachelorette_fmk_room");
+
+    const VOTE_DURATION_MS = 90 * 1000;
+    const AVATARS = [
+      "👑", "🥂", "💃", "🔥", "💅", "🦄", "🍓", "🦋", "😎", "💖",
+      "🍸", "✨", "💋", "🌸", "🪩", "🍷", "🧸", "⚡", "🍒", "🎀"
+    ];
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearError() {
+      const el = document.getElementById("errorBanner");
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function fallbackImg(name, bg = "2d1f47", fg = "fff") {
+      const encoded = encodeURIComponent(name);
+      return `https://ui-avatars.com/api/?name=${encoded}&background=${bg}&color=${fg}&size=300`;
+    }
+
+    // 10 סיבובים חדשים לגמרי בלי כפילויות (כולל חברים, אבות מהטלוויזיה, גיבורי על, סיבוב בנות וחתיכים)
+    const ROUNDS = [
+      {
+        title: "סיבוב 1: חברים לנצח",
+        chars: [
+          { id: "chandler", name: "צ'נדלר בינג", img: "images/chandler.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "joey", name: "ג'ואי טריביאני", img: "images/joey.jpg", bg: "ffb703", fg: "111" },
+          { id: "ross", name: "רוס גלר", img: "images/ross.jpg", bg: "9b5de5", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 2: אבות אגדיים מהטלוויזיה",
+        chars: [
+          { id: "phil_dunphy", name: "פיל דאנפי", img: "images/phil_dunphy.jpg", bg: "0096c7", fg: "fff" },
+          { id: "red_forman", name: "רד פורמן", img: "images/red_forman.jpg", bg: "e63946", fg: "fff" },
+          { id: "homer", name: "הומר סימפסון", img: "images/homer.jpg", bg: "f4a261", fg: "111" }
+        ]
+      },
+      {
+        title: "סיבוב 3: גיבורי על",
+        chars: [
+          { id: "spiderman", name: "ספיידרמן", img: "images/spiderman.jpg", bg: "d90429", fg: "fff" },
+          { id: "batman", name: "באטמן", img: "images/batman.jpg", bg: "22223b", fg: "fff" },
+          { id: "thor", name: "ת'ור", img: "images/thor.jpg", bg: "3a86ff", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 4: סיבוב בנות",
+        chars: [
+          { id: "margot", name: "מרגו רובי", img: "images/margot.jpg", bg: "ff758f", fg: "111" },
+          { id: "gal_gadot", name: "גל גדות", img: "images/gal_gadot.jpg", bg: "7209b7", fg: "fff" },
+          { id: "rihanna", name: "ריאהנה", img: "images/rihanna.jpg", bg: "fb5607", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 5: שחקנים שכולם מכורים אליהם",
+        chars: [
+          { id: "pedro", name: "פדרו פסקל", img: "images/pedro.png", bg: "b5179e", fg: "fff" },
+          { id: "cillian", name: "קיליאן מרפי", img: "images/cillian.jpg", bg: "4a4e69", fg: "fff" },
+          { id: "austin_butler", name: "אוסטין באטלר", img: "images/butler.jpg", bg: "2b9348", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 6: חתיכים בינלאומיים",
+        chars: [
+          { id: "henry_cavill", name: "הנרי קאביל", img: "images/cavill.jpg", bg: "0077b6", fg: "fff" },
+          { id: "jason_momoa", name: "ג'ייסון מומואה", img: "images/momoa.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "timothee", name: "טימותי שאלאמה", img: "images/shalamet.jpg", bg: "ffb703", fg: "111" }
+        ]
+      },
+      {
+        title: "סיבוב 7: קראש ישראלי",
+        chars: [
+          { id: "yehuda", name: "יהודה לוי", img: "images/yehuda.jpg", bg: "8338ec", fg: "fff" },
+          { id: "ran_danker", name: "רן דנקר", img: "images/ran.jpg", bg: "2a9d8f", fg: "fff" },
+          { id: "oz_zehavi", name: "עוז זהבי", img: "images/zehavi.jpg", bg: "e56b6f", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 8: קולנוע קלאסי לוהט",
+        chars: [
+          { id: "brad_pitt", name: "בראד פיט", img: "images/pitt.jpg", bg: "264653", fg: "fff" },
+          { id: "george_clooney", name: "ג'ורג' קלוני", img: "images/clooney.jpg", bg: "457b9d", fg: "fff" },
+          { id: "ryan_gosling", name: "ראיין גוסלינג", img: "images/gosling.jpg", bg: "ff006e", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 9: מוזיקה ואנרגיה",
+        chars: [
+          { id: "harry_styles", name: "הארי סטיילס", img: "images/harry.jpg", bg: "6d597a", fg: "fff" },
+          { id: "bruno_mars", name: "ברונו מארס", img: "images/bruno.jpg", bg: "bc6c25", fg: "fff" },
+          { id: "static_artist", name: "סטטיק", img: "images/static.jpg", bg: "3f37c9", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 10: גמר ענק",
+        chars: [
+          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "images/ronaldo.jpg", bg: "e63946", fg: "fff" },
+          { id: "orlando_bloom", name: "אורלנדו בלום", img: "images/bloom.jpg", bg: "4ea8de", fg: "111" },
+          { id: "keanu_reeves", name: "קיאנו ריבס", img: "images/keanu.jpg", bg: "5c677d", fg: "fff" }
+        ]
+      }
+    ];
+
+    const LABELS = [
+      { id: "fuck", text: "🔥 Fuck" },
+      { id: "marry", text: "💍 Marry" },
+      { id: "kill", text: "💀 Kill" }
+    ];
+
+    let me = null;
+    let selectedAvatar = AVATARS[0];
+    let currentRoundIndex = 0;
+    let myAssignments = { fuck: null, marry: null, kill: null };
+    let selectedLabelId = null;
+    let latestState = {};
+    let activeDrag = null;
+    let lastExplainedId = null;
+
+    const avatarGrid = document.getElementById("avatarGrid");
+    AVATARS.forEach(emoji => {
+      const div = document.createElement("div");
+      div.className = "avatar-opt" + (emoji === selectedAvatar ? " selected" : "");
+      div.textContent = emoji;
+      div.onclick = () => {
+        document.querySelectorAll(".avatar-opt").forEach(el => el.classList.remove("selected"));
+        div.classList.add("selected");
+        selectedAvatar = emoji;
+      };
+      avatarGrid.appendChild(div);
+    });
+
+    document.getElementById("joinBtn").onclick = () => {
+      const name = document.getElementById("playerName").value.trim();
+      if (!name) return alert("רשמי שם לפני הכניסה 😊");
+      const isAdmin = document.getElementById("isAdminCheck").checked;
+      const id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      me = { id, name, avatar: selectedAvatar, isAdmin };
+
+      roomRef.child("players/" + id).set({ name, avatar: selectedAvatar }).catch(err => {
+        showError("שגיאת חיבור ל-Firebase: " + err.message);
+      });
+
+      document.getElementById("joinScreen").classList.add("hidden");
+      document.getElementById("roundIndicator").classList.remove("hidden");
+
+      roomRef.once("value", snap => {
+        const val = snap.val();
+        if (!val || !val.phase) {
+          roomRef.update({
+            round: 0,
+            phase: "vote",
+            spotlightPlayerId: null,
+            roundEndsAt: Date.now() + VOTE_DURATION_MS
+          }).catch(err => showError("שגיאת אתחול חדר: " + err.message));
+        } else if (val.phase === "vote" && !val.roundEndsAt) {
+          roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS }).catch(() => {});
+        }
+      }).catch(err => showError("לא ניתן לקרוא נתונים מ-Firebase: " + err.message));
+
+      listenToRoom();
+    };
+
+    function updateTimerDisplay() {
+      const timerPill = document.getElementById("timerPill");
+      if (!timerPill || latestState.phase !== "vote" || !latestState.roundEndsAt) return;
+
+      const remainingMs = Math.max(0, latestState.roundEndsAt - Date.now());
+      if (remainingMs === 0) {
+        timerPill.textContent = "⏰ נגמר הזמן!";
+        timerPill.classList.add("warning");
+        return;
+      }
+
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      timerPill.textContent = `⏱️ ${mins}:${secs}`;
+      timerPill.classList.toggle("warning", totalSec <= 15);
+    }
+
+    setInterval(updateTimerDisplay, 250);
+
+    function listenToRoom() {
+      roomRef.on("value", snap => {
+        const data = snap.val() || { round: 0, phase: "vote", players: {}, votes: {} };
+        latestState = data;
+
+        const roundIdx = Math.min(Math.max(data.round || 0, 0), ROUNDS.length - 1);
+        const phase = data.phase || "vote";
+        const players = data.players || {};
+        const roundVotes = (data.votes && data.votes[roundIdx]) || {};
+
+        if (roundIdx !== currentRoundIndex) {
+          currentRoundIndex = roundIdx;
+          myAssignments = { fuck: null, marry: null, kill: null };
+          selectedLabelId = null;
+        }
+
+        document.getElementById("voteScreen").classList.toggle("hidden", phase !== "vote");
+        document.getElementById("resultsScreen").classList.toggle("hidden", phase !== "results");
+        document.getElementById("endScreen").classList.toggle("hidden", phase !== "end");
+
+        if (phase === "end") {
+          document.getElementById("roundIndicator").textContent = "סיום המשחק";
+          document.getElementById("adminEndControls").classList.toggle("hidden", !me.isAdmin);
+          return;
+        }
+
+        const roundObj = ROUNDS[roundIdx];
+        document.getElementById("roundIndicator").textContent = `${roundObj.title} (${roundIdx + 1}/${ROUNDS.length})`;
+
+        const totalPlayers = Object.keys(players).length;
+        const totalVoted = Object.keys(roundVotes).length;
+        document.getElementById("playersCountPill").textContent = `הצביעו: ${totalVoted}/${totalPlayers}`;
+
+        if (phase === "vote") {
+          renderVoteScreen(roundObj, !!roundVotes[me.id]);
+          updateTimerDisplay();
+        } else if (phase === "results") {
+          renderResultsScreen(roundObj, players, roundVotes);
+        }
+
+        const spotModal = document.getElementById("spotlightModal");
+        if (data.spotlightPlayerId && players[data.spotlightPlayerId]) {
+          const sp = players[data.spotlightPlayerId];
+          document.getElementById("spotAvatar").textContent = sp.avatar;
+          document.getElementById("spotTitle").textContent = `יאללה ${sp.name}, תסבירי!`;
+          document.getElementById("closeSpotlightBtn").classList.toggle("hidden", !me.isAdmin);
+          document.getElementById("spotWaitText").classList.toggle("hidden", me.isAdmin);
+          spotModal.classList.remove("hidden");
+        } else {
+          spotModal.classList.add("hidden");
+        }
+      }, err => {
+        showError("שגיאת האזנה ל-Firebase: " + err.message);
+      });
+    }
+
+    function clearDragOver() {
+      document.querySelectorAll(".char-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+    }
+
+    function findCharCardAtPoint(x, y) {
+      const cards = document.querySelectorAll(".char-card");
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          return card;
+        }
+      }
+      return null;
+    }
+
+    function startPointerDrag(e, label) {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+
+      const ghost = document.createElement("div");
+      ghost.className = `drag-ghost ${label.id}`;
+      ghost.textContent = label.text;
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+      ghost.style.display = "none";
+      document.body.appendChild(ghost);
+
+      activeDrag = {
+        labelId: label.id,
+        text: label.text,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghostEl: ghost,
+        hoverCharId: null
+      };
+    }
+
+    window.addEventListener("pointermove", e => {
+      if (!activeDrag) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      if (!activeDrag.moved && Math.hypot(dx, dy) > 8) {
+        activeDrag.moved = true;
+        activeDrag.ghostEl.style.display = "block";
+      }
+      if (!activeDrag.moved) return;
+
+      activeDrag.ghostEl.style.left = e.clientX + "px";
+      activeDrag.ghostEl.style.top = e.clientY + "px";
+
+      const targetCard = findCharCardAtPoint(e.clientX, e.clientY);
+      clearDragOver();
+      if (targetCard) {
+        targetCard.classList.add("drag-over");
+        activeDrag.hoverCharId = targetCard.dataset.charId;
+      } else {
+        activeDrag.hoverCharId = null;
+      }
+    }, { passive: false });
+
+    function finishPointerDrag(e) {
+      if (!activeDrag) return;
+      const drag = activeDrag;
+      activeDrag = null;
+
+      clearDragOver();
+      if (drag.ghostEl && drag.ghostEl.parentNode) {
+        drag.ghostEl.parentNode.removeChild(drag.ghostEl);
+      }
+
+      if (drag.moved) {
+        const card = findCharCardAtPoint(e.clientX, e.clientY) || (drag.hoverCharId ? document.querySelector(`.char-card[data-char-id="${drag.hoverCharId}"]`) : null);
+        if (card) {
+          assignLabelToChar(drag.labelId, card.dataset.charId);
+        }
+      } else {
+        selectedLabelId = selectedLabelId === drag.labelId ? null : drag.labelId;
+        renderVoteScreen(ROUNDS[currentRoundIndex], false);
+      }
+    }
+
+    window.addEventListener("pointerup", finishPointerDrag);
+    window.addEventListener("pointercancel", finishPointerDrag);
+
+    function renderVoteScreen(roundObj, alreadyVoted) {
+      document.getElementById("adminVoteControls").classList.toggle("hidden", !me.isAdmin);
+      document.getElementById("waitingMsg").classList.toggle("hidden", !alreadyVoted);
+      document.getElementById("submitVoteBtn").classList.toggle("hidden", alreadyVoted);
+
+      const charsGrid = document.getElementById("charsGrid");
+      charsGrid.innerHTML = "";
+      roundObj.chars.forEach(c => {
+        const assignedLabelKey = Object.keys(myAssignments).find(k => myAssignments[k] === c.id);
+        const card = document.createElement("div");
+        card.className = "char-card";
+        card.dataset.charId = c.id;
+
+        const img = document.createElement("img");
+        img.className = "char-img";
+        img.src = c.img;
+        img.alt = c.name;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallbackImg(c.name, c.bg, c.fg);
+        };
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "char-name";
+        nameEl.textContent = c.name;
+
+        card.appendChild(img);
+        card.appendChild(nameEl);
+
+        if (assignedLabelKey) {
+          const badge = document.createElement("div");
+          badge.className = `assigned-badge ${assignedLabelKey}`;
+          badge.textContent = `${LABELS.find(l => l.id === assignedLabelKey).text} ✕`;
+          card.appendChild(badge);
+        }
+
+        if (!alreadyVoted) {
+          card.onclick = () => {
+            if (selectedLabelId) {
+              assignLabelToChar(selectedLabelId, c.id);
+            } else if (assignedLabelKey) {
+              myAssignments[assignedLabelKey] = null;
+              renderVoteScreen(roundObj, false);
+            }
+          };
+        }
+        charsGrid.appendChild(card);
+      });
+
+      const dock = document.getElementById("labelsDock");
+      dock.innerHTML = "";
+      if (!alreadyVoted) {
+        LABELS.forEach(l => {
+          if (myAssignments[l.id]) return;
+          const pill = document.createElement("div");
+          pill.className = `label-pill ${l.id}` + (selectedLabelId === l.id ? " selected" : "");
+          pill.textContent = l.text;
+          pill.addEventListener("pointerdown", e => startPointerDrag(e, l));
+          dock.appendChild(pill);
+        });
+      }
+
+      const allAssigned = myAssignments.fuck && myAssignments.marry && myAssignments.kill;
+      document.getElementById("submitVoteBtn").disabled = !allAssigned;
+    }
+
+    function assignLabelToChar(labelId, charId) {
+      Object.keys(myAssignments).forEach(k => {
+        if (myAssignments[k] === charId) myAssignments[k] = null;
+      });
+      myAssignments[labelId] = charId;
+      selectedLabelId = null;
+      renderVoteScreen(ROUNDS[currentRoundIndex], false);
+    }
+
+    document.getElementById("submitVoteBtn").onclick = () => {
+      roomRef.child(`votes/${currentRoundIndex}/${me.id}`).set(myAssignments).catch(err => {
+        showError("שגיאה בשליחת ההצבעה: " + err.message);
+      });
+    };
+
+    function renderResultsScreen(roundObj, players, roundVotes) {
+      document.getElementById("adminResultsControls").classList.toggle("hidden", !me.isAdmin);
+      document.getElementById("nonAdminWaitMsg").classList.toggle("hidden", me.isAdmin);
+
+      const list = document.getElementById("resultsList");
+      list.innerHTML = "";
+      roundObj.chars.forEach(c => {
+        const grouped = { fuck: [], marry: [], kill: [] };
+        Object.keys(roundVotes).forEach(pid => {
+          const v = roundVotes[pid];
+          const p = players[pid];
+          if (!p) return;
+          if (v.fuck === c.id) grouped.fuck.push(p);
+          if (v.marry === c.id) grouped.marry.push(p);
+          if (v.kill === c.id) grouped.kill.push(p);
+        });
+
+        const rowHtml = LABELS.map(l => {
+          const voters = grouped[l.id].map(p => `<span class="voter-chip">${p.avatar} ${p.name}</span>`).join("");
+          return `<div class="vote-row"><strong>${l.text} (${grouped[l.id].length}):</strong> ${voters || "<span style='opacity:0.5'>—</span>"}</div>`;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = "result-card";
+
+        const img = document.createElement("img");
+        img.src = c.img;
+        img.alt = c.name;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallbackImg(c.name, c.bg, c.fg);
+        };
+
+        const info = document.createElement("div");
+        info.className = "result-info";
+        info.innerHTML = `<div style="font-weight:bold; font-size:1.05rem;">${c.name}</div>${rowHtml}`;
+
+        card.appendChild(img);
+        card.appendChild(info);
+        list.appendChild(card);
+      });
+    }
+
+    function restartGameWithConfirm() {
+      if (!confirm("לאפס את כל ההצבעות ולהתחיל מסיבוב 1?")) return;
+      currentRoundIndex = 0;
+      myAssignments = { fuck: null, marry: null, kill: null };
+      selectedLabelId = null;
+      lastExplainedId = null;
+      clearError();
+      roomRef.update({
+        round: 0,
+        phase: "vote",
+        votes: {},
+        spotlightPlayerId: null,
+        roundEndsAt: Date.now() + VOTE_DURATION_MS
+      }).catch(err => showError("שגיאה באיפוס המשחק: " + err.message));
+    }
+
+    document.getElementById("revealBtn").onclick = () => roomRef.update({ phase: "results" });
+    document.getElementById("resetTimerBtn").onclick = () => {
+      roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS });
+    };
+    document.getElementById("pickExplainerBtn").onclick = () => {
+      const players = latestState.players || {};
+      const roundVotes = (latestState.votes && latestState.votes[currentRoundIndex]) || {};
+      let votersIds = Object.keys(roundVotes).filter(pid => players[pid]);
+
+      if (!votersIds.length) {
+        alert("אף אחת עוד לא הצביעה בסיבוב הזה – אין את מי להגריל.");
+        return;
+      }
+
+      if (votersIds.length > 1 && lastExplainedId) {
+        const filtered = votersIds.filter(pid => pid !== lastExplainedId);
+        if (filtered.length) votersIds = filtered;
+      }
+
+      const chosenId = votersIds[Math.floor(Math.random() * votersIds.length)];
+      lastExplainedId = chosenId;
+      roomRef.update({ spotlightPlayerId: chosenId });
+    };
+    document.getElementById("closeSpotlightBtn").onclick = () => roomRef.update({ spotlightPlayerId: null });
+    document.getElementById("nextRoundBtn").onclick = () => {
+      const next = currentRoundIndex + 1;
+      if (next >= ROUNDS.length) {
+        roomRef.update({ phase: "end", spotlightPlayerId: null, roundEndsAt: null });
+      } else {
+        roomRef.update({
+          round: next,
+          phase: "vote",
+          spotlightPlayerId: null,
+          roundEndsAt: Date.now() + VOTE_DURATION_MS
+        });
+      }
+    };
+    document.getElementById("restartBtn").onclick = restartGameWithConfirm;
+    document.getElementById("restartBtnFromVote").onclick = restartGameWithConfirm;
+    document.getElementById("restartBtnFromResults").onclick = restartGameWithConfirm;
+  </script>
+</body>
+</html>
