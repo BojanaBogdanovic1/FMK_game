@@ -336,6 +336,7 @@
     let myAssignments = { fuck: null, marry: null, kill: null };
     let selectedLabelId = null;
     let latestState = {};
+    let localRoundEndsAt = null;
     let activeDrag = null;
     let lastExplainedId = null;
 
@@ -359,6 +360,8 @@
       const id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
       me = { id, name, avatar: selectedAvatar, isAdmin };
 
+      localRoundEndsAt = Date.now() + VOTE_DURATION_MS;
+
       roomRef.child("players/" + id).set({ name, avatar: selectedAvatar }).catch(err => {
         showError("שגיאת חיבור ל-Firebase: " + err.message);
       });
@@ -369,25 +372,48 @@
       roomRef.once("value", snap => {
         const val = snap.val();
         if (!val || !val.phase) {
+          const endsAt = Date.now() + VOTE_DURATION_MS;
+          localRoundEndsAt = endsAt;
           roomRef.update({
             round: 0,
             phase: "vote",
             spotlightPlayerId: null,
-            roundEndsAt: Date.now() + VOTE_DURATION_MS
+            roundEndsAt: endsAt
           }).catch(err => showError("שגיאת אתחול חדר: " + err.message));
         } else if (val.phase === "vote" && !val.roundEndsAt) {
-          roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS }).catch(() => {});
+          const endsAt = Date.now() + VOTE_DURATION_MS;
+          localRoundEndsAt = endsAt;
+          roomRef.update({ roundEndsAt: endsAt }).catch(() => {});
         }
       }).catch(err => showError("לא ניתן לקרוא נתונים מ-Firebase: " + err.message));
 
       listenToRoom();
+      updateTimerDisplay();
     };
+
+    function getEffectiveEndsAt() {
+      const remoteEndsAt = Number(latestState && latestState.roundEndsAt);
+      if (Number.isFinite(remoteEndsAt) && remoteEndsAt > 0) {
+        return remoteEndsAt;
+      }
+      return localRoundEndsAt;
+    }
 
     function updateTimerDisplay() {
       const timerPill = document.getElementById("timerPill");
-      if (!timerPill || latestState.phase !== "vote" || !latestState.roundEndsAt) return;
+      if (!timerPill) return;
 
-      const remainingMs = Math.max(0, latestState.roundEndsAt - Date.now());
+      const phase = latestState.phase || "vote";
+      if (phase !== "vote") return;
+
+      const endsAt = getEffectiveEndsAt();
+      if (!endsAt) {
+        timerPill.textContent = "⏱️ 01:30";
+        timerPill.classList.remove("warning");
+        return;
+      }
+
+      const remainingMs = Math.max(0, endsAt - Date.now());
       if (remainingMs === 0) {
         timerPill.textContent = "⏰ נגמר הזמן!";
         timerPill.classList.add("warning");
@@ -402,6 +428,10 @@
     }
 
     setInterval(updateTimerDisplay, 250);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) updateTimerDisplay();
+    });
+    window.addEventListener("pageshow", updateTimerDisplay);
 
     function listenToRoom() {
       roomRef.on("value", snap => {
@@ -413,10 +443,20 @@
         const players = data.players || {};
         const roundVotes = (data.votes && data.votes[roundIdx]) || {};
 
+        const remoteEndsAt = Number(data.roundEndsAt);
+        if (Number.isFinite(remoteEndsAt) && remoteEndsAt > 0) {
+          localRoundEndsAt = remoteEndsAt;
+        } else if (phase === "vote" && !localRoundEndsAt) {
+          localRoundEndsAt = Date.now() + VOTE_DURATION_MS;
+        }
+
         if (roundIdx !== currentRoundIndex) {
           currentRoundIndex = roundIdx;
           myAssignments = { fuck: null, marry: null, kill: null };
           selectedLabelId = null;
+          if (phase === "vote" && !(Number.isFinite(remoteEndsAt) && remoteEndsAt > 0)) {
+            localRoundEndsAt = Date.now() + VOTE_DURATION_MS;
+          }
         }
 
         document.getElementById("voteScreen").classList.toggle("hidden", phase !== "vote");
@@ -675,18 +715,22 @@
       selectedLabelId = null;
       lastExplainedId = null;
       clearError();
+      const endsAt = Date.now() + VOTE_DURATION_MS;
+      localRoundEndsAt = endsAt;
       roomRef.update({
         round: 0,
         phase: "vote",
         votes: {},
         spotlightPlayerId: null,
-        roundEndsAt: Date.now() + VOTE_DURATION_MS
+        roundEndsAt: endsAt
       }).catch(err => showError("שגיאה באיפוס המשחק: " + err.message));
     }
 
     document.getElementById("revealBtn").onclick = () => roomRef.update({ phase: "results" });
     document.getElementById("resetTimerBtn").onclick = () => {
-      roomRef.update({ roundEndsAt: Date.now() + VOTE_DURATION_MS });
+      const endsAt = Date.now() + VOTE_DURATION_MS;
+      localRoundEndsAt = endsAt;
+      roomRef.update({ roundEndsAt: endsAt });
     };
     document.getElementById("pickExplainerBtn").onclick = () => {
       const players = latestState.players || {};
@@ -711,13 +755,16 @@
     document.getElementById("nextRoundBtn").onclick = () => {
       const next = currentRoundIndex + 1;
       if (next >= ROUNDS.length) {
+        localRoundEndsAt = null;
         roomRef.update({ phase: "end", spotlightPlayerId: null, roundEndsAt: null });
       } else {
+        const endsAt = Date.now() + VOTE_DURATION_MS;
+        localRoundEndsAt = endsAt;
         roomRef.update({
           round: next,
           phase: "vote",
           spotlightPlayerId: null,
-          roundEndsAt: Date.now() + VOTE_DURATION_MS
+          roundEndsAt: endsAt
         });
       }
     };
