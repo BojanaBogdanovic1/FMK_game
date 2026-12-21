@@ -48,15 +48,18 @@
     .chars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
     .char-card {
       background: #271d3f; border-radius: 16px; overflow: hidden; text-align: center;
-      border: 2px solid #3a2d5c; position: relative; transition: 0.2s; padding-bottom: 8px;
+      border: 2px solid #3a2d5c; position: relative; transition: 0.15s; padding-bottom: 8px;
     }
-    .char-card.drag-over { border-color: var(--accent); transform: scale(1.04); }
+    .char-card.drag-over { border-color: var(--accent); transform: scale(1.04); box-shadow: 0 0 0 2px rgba(255,77,141,0.35); }
     .char-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #161026; display: block; }
     .char-name { font-size: 0.85rem; font-weight: bold; margin-top: 6px; padding: 0 4px; }
     .assigned-badge {
       margin: 6px 6px 0; padding: 4px 6px; border-radius: 10px; font-size: 0.78rem; font-weight: bold;
       display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
     }
+    .assigned-badge.fuck { background: var(--fuck); color: #fff; }
+    .assigned-badge.marry { background: var(--marry); color: #1a1200; }
+    .assigned-badge.kill { background: var(--kill); color: #111; }
 
     /* Labels dock */
     .labels-dock { display: flex; justify-content: center; gap: 10px; margin: 18px 0; min-height: 46px; flex-wrap: wrap; }
@@ -65,16 +68,26 @@
       cursor: grab; user-select: none; touch-action: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
       border: 2px solid transparent; transition: 0.15s;
     }
-    .label-pill.fuck { background: var(--fuck); }
+    .label-pill.fuck { background: var(--fuck); color: #fff; }
     .label-pill.marry { background: var(--marry); color: #1a1200; }
     .label-pill.kill { background: var(--kill); color: #111; }
     .label-pill.selected { border-color: #fff; transform: scale(1.08); }
+
+    /* Floating drag ghost for touch/pointer */
+    .drag-ghost {
+      position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -50%) scale(1.08);
+      padding: 10px 16px; border-radius: 999px; font-weight: bold; font-size: 0.95rem;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55); border: 2px solid #fff;
+    }
+    .drag-ghost.fuck { background: var(--fuck); color: #fff; }
+    .drag-ghost.marry { background: var(--marry); color: #1a1200; }
+    .drag-ghost.kill { background: var(--kill); color: #111; }
 
     /* Results */
     .result-card {
       display: flex; gap: 12px; background: #231a3a; border-radius: 16px; padding: 10px; margin-bottom: 12px; align-items: center;
     }
-    .result-card img { width: 72px; height: 92px; object-fit: cover; border-radius: 12px; }
+    .result-card img { width: 72px; height: 92px; object-fit: cover; border-radius: 12px; background: #161026; }
     .result-info { flex: 1; }
     .vote-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; flex-wrap: wrap; }
     .voter-chip {
@@ -188,29 +201,75 @@
 
     const AVATARS = ["👑", "🥂", "💃", "🔥", "💅", "🦄", "🍓", "🦋", "😎", "💖"];
 
+    function fallbackImg(name, bg = "2d1f47", fg = "fff") {
+      const encoded = encodeURIComponent(name);
+      return `https://ui-avatars.com/api/?name=${encoded}&background=${bg}&color=${fg}&size=300`;
+    }
+
+    // 8 סיבובים = 24 דמויות. התמונות מוגדרות כנתיב יחסי לתיקיית images/ בריפו (עם נפילה אוטומטית אם קובץ חסר)
     const ROUNDS = [
       {
         title: "סיבוב 1: השילוש הישראלי הקלאסי",
         chars: [
-          { id: "yehuda", name: "יהודה לוי", img: "https://ui-avatars.com/api/?name=Yehuda+Levi&background=ff4d8d&color=fff&size=300" },
-          { id: "ran", name: "רן דנקר", img: "https://ui-avatars.com/api/?name=Ran+Danker&background=9b5de5&color=fff&size=300" },
-          { id: "omer", name: "עומר אדם", img: "https://ui-avatars.com/api/?name=Omer+Adam&background=ffb703&color=111&size=300" }
+          { id: "yehuda", name: "יהודה לוי", img: "images/yehuda.jpg", bg: "ff4d8d", fg: "fff" },
+          { id: "ran", name: "רן דנקר", img: "images/ran.jpg", bg: "9b5de5", fg: "fff" },
+          { id: "omer", name: "עומר אדם", img: "images/omer.jpg", bg: "ffb703", fg: "111" }
         ]
       },
       {
         title: "סיבוב 2: אינטרנשיונל כבד",
         chars: [
-          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "https://ui-avatars.com/api/?name=CR7&background=e63946&color=fff&size=300" },
-          { id: "clooney", name: "ג'ורג' קלוני", img: "https://ui-avatars.com/api/?name=George+Clooney&background=457b9d&color=fff&size=300" },
-          { id: "trump", name: "דונלד טראמפ", img: "https://ui-avatars.com/api/?name=Donald+Trump&background=f4a261&color=111&size=300" }
+          { id: "ronaldo", name: "כריסטיאנו רונאלדו", img: "images/ronaldo.jpg", bg: "e63946", fg: "fff" },
+          { id: "clooney", name: "ג'ורג' קלוני", img: "images/clooney.jpg", bg: "457b9d", fg: "fff" },
+          { id: "trump", name: "דונלד טראמפ", img: "images/trump.jpg", bg: "f4a261", fg: "111" }
         ]
       },
       {
         title: "סיבוב 3: הגברים של הוליווד",
         chars: [
-          { id: "dicaprio", name: "לאונרדו דיקפריו", img: "https://ui-avatars.com/api/?name=Leo+D&background=2a9d8f&color=fff&size=300" },
-          { id: "pitt", name: "בראד פיט", img: "https://ui-avatars.com/api/?name=Brad+Pitt&background=264653&color=fff&size=300" },
-          { id: "gosling", name: "ראיין גוסלינג", img: "https://ui-avatars.com/api/?name=Ryan+G&background=ff006e&color=fff&size=300" }
+          { id: "dicaprio", name: "לאונרדו דיקפריו", img: "images/dicaprio.jpg", bg: "2a9d8f", fg: "fff" },
+          { id: "pitt", name: "בראד פיט", img: "images/pitt.jpg", bg: "264653", fg: "fff" },
+          { id: "gosling", name: "ראיין גוסלינג", img: "images/gosling.jpg", bg: "ff006e", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 4: פופ ומוזיקה",
+        chars: [
+          { id: "harry", name: "הארי סטיילס", img: "images/harry.jpg", bg: "8338ec", fg: "fff" },
+          { id: "bruno", name: "ברונו מארס", img: "images/bruno.jpg", bg: "fb5607", fg: "fff" },
+          { id: "statik", name: "סטטיק", img: "images/statik.jpg", bg: "3a86ff", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 5: טלוויזיה וקאלט",
+        chars: [
+          { id: "pedro", name: "פדרו פסקל", img: "images/pedro.jpg", bg: "b5179e", fg: "fff" },
+          { id: "cillian", name: "קיליאן מרפי", img: "images/cillian.jpg", bg: "4a4e69", fg: "fff" },
+          { id: "aviv", name: "אביב אלוש", img: "images/aviv.jpg", bg: "2b9348", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 6: ספורט ואדרנלין",
+        chars: [
+          { id: "messi", name: "ליאו מסי", img: "images/messi.jpg", bg: "0096c7", fg: "fff" },
+          { id: "hamilton", name: "לואיס המילטון", img: "images/hamilton.jpg", bg: "d90429", fg: "fff" },
+          { id: "deni", name: "דני אבדיה", img: "images/deni.jpg", bg: "3f37c9", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 7: קלאסיקות על-זמניות",
+        chars: [
+          { id: "keanu", name: "קיאנו ריבס", img: "images/keanu.jpg", bg: "22223b", fg: "fff" },
+          { id: "denzel", name: "דנזל וושינגטון", img: "images/denzel.jpg", bg: "9a8c98", fg: "111" },
+          { id: "gi-hun", name: "ליאור אשכנזי", img: "images/ashkenazi.jpg", bg: "bc6c25", fg: "fff" }
+        ]
+      },
+      {
+        title: "סיבוב 8: גמר גדול",
+        chars: [
+          { id: "chalamet", name: "טימותי שאלאמה", img: "images/chalamet.jpg", bg: "ff758f", fg: "111" },
+          { id: "rock", name: "דה רוק", img: "images/rock.jpg", bg: "5c677d", fg: "fff" },
+          { id: "ibrahim", name: "איתי תורג'מן", img: "images/turjeman.jpg", bg: "7209b7", fg: "fff" }
         ]
       }
     ];
@@ -227,6 +286,9 @@
     let myAssignments = { fuck: null, marry: null, kill: null };
     let selectedLabelId = null;
     let latestState = {};
+
+    // Pointer drag state (works on iPad/iPhone/Android/Desktop)
+    let activeDrag = null; // { labelId, text, startX, startY, moved, ghostEl, hoverCharId }
 
     const avatarGrid = document.getElementById("avatarGrid");
     AVATARS.forEach(emoji => {
@@ -314,6 +376,92 @@
       });
     }
 
+    function clearDragOver() {
+      document.querySelectorAll(".char-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+    }
+
+    function findCharCardAtPoint(x, y) {
+      const cards = document.querySelectorAll(".char-card");
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          return card;
+        }
+      }
+      return null;
+    }
+
+    function startPointerDrag(e, label) {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+
+      const ghost = document.createElement("div");
+      ghost.className = `drag-ghost ${label.id}`;
+      ghost.textContent = label.text;
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+      ghost.style.display = "none";
+      document.body.appendChild(ghost);
+
+      activeDrag = {
+        labelId: label.id,
+        text: label.text,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghostEl: ghost,
+        hoverCharId: null
+      };
+    }
+
+    window.addEventListener("pointermove", e => {
+      if (!activeDrag) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      if (!activeDrag.moved && Math.hypot(dx, dy) > 8) {
+        activeDrag.moved = true;
+        activeDrag.ghostEl.style.display = "block";
+      }
+      if (!activeDrag.moved) return;
+
+      activeDrag.ghostEl.style.left = e.clientX + "px";
+      activeDrag.ghostEl.style.top = e.clientY + "px";
+
+      const targetCard = findCharCardAtPoint(e.clientX, e.clientY);
+      clearDragOver();
+      if (targetCard) {
+        targetCard.classList.add("drag-over");
+        activeDrag.hoverCharId = targetCard.dataset.charId;
+      } else {
+        activeDrag.hoverCharId = null;
+      }
+    }, { passive: false });
+
+    function finishPointerDrag(e) {
+      if (!activeDrag) return;
+      const drag = activeDrag;
+      activeDrag = null;
+
+      clearDragOver();
+      if (drag.ghostEl && drag.ghostEl.parentNode) {
+        drag.ghostEl.parentNode.removeChild(drag.ghostEl);
+      }
+
+      if (drag.moved) {
+        const card = findCharCardAtPoint(e.clientX, e.clientY) || (drag.hoverCharId ? document.querySelector(`.char-card[data-char-id="${drag.hoverCharId}"]`) : null);
+        if (card) {
+          assignLabelToChar(drag.labelId, card.dataset.charId);
+        }
+      } else {
+        // Tap fallback: toggle selection
+        selectedLabelId = selectedLabelId === drag.labelId ? null : drag.labelId;
+        renderVoteScreen(ROUNDS[currentRoundIndex], false);
+      }
+    }
+
+    window.addEventListener("pointerup", finishPointerDrag);
+    window.addEventListener("pointercancel", finishPointerDrag);
+
     function renderVoteScreen(roundObj, alreadyVoted) {
       document.getElementById("adminVoteControls").classList.toggle("hidden", !me.isAdmin);
       document.getElementById("waitingMsg").classList.toggle("hidden", !alreadyVoted);
@@ -326,11 +474,29 @@
         const card = document.createElement("div");
         card.className = "char-card";
         card.dataset.charId = c.id;
-        card.innerHTML = `
-          <img class="char-img" src="${c.img}" alt="${c.name}" />
-          <div class="char-name">${c.name}</div>
-          ${assignedLabelKey ? `<div class="assigned-badge ${assignedLabelKey}">${LABELS.find(l => l.id === assignedLabelKey).text} ✕</div>` : ""}
-        `;
+
+        const img = document.createElement("img");
+        img.className = "char-img";
+        img.src = c.img;
+        img.alt = c.name;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallbackImg(c.name, c.bg, c.fg);
+        };
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "char-name";
+        nameEl.textContent = c.name;
+
+        card.appendChild(img);
+        card.appendChild(nameEl);
+
+        if (assignedLabelKey) {
+          const badge = document.createElement("div");
+          badge.className = `assigned-badge ${assignedLabelKey}`;
+          badge.textContent = `${LABELS.find(l => l.id === assignedLabelKey).text} ✕`;
+          card.appendChild(badge);
+        }
 
         if (!alreadyVoted) {
           card.onclick = () => {
@@ -340,14 +506,6 @@
               myAssignments[assignedLabelKey] = null;
               renderVoteScreen(roundObj, false);
             }
-          };
-          card.ondragover = e => { e.preventDefault(); card.classList.add("drag-over"); };
-          card.ondragleave = () => card.classList.remove("drag-over");
-          card.ondrop = e => {
-            e.preventDefault();
-            card.classList.remove("drag-over");
-            const lid = e.dataTransfer.getData("text/plain");
-            if (lid) assignLabelToChar(lid, c.id);
           };
         }
         charsGrid.appendChild(card);
@@ -361,15 +519,7 @@
           const pill = document.createElement("div");
           pill.className = `label-pill ${l.id}` + (selectedLabelId === l.id ? " selected" : "");
           pill.textContent = l.text;
-          pill.draggable = true;
-          pill.onclick = () => {
-            selectedLabelId = selectedLabelId === l.id ? null : l.id;
-            renderVoteScreen(roundObj, false);
-          };
-          pill.ondragstart = e => {
-            e.dataTransfer.setData("text/plain", l.id);
-            selectedLabelId = l.id;
-          };
+          pill.addEventListener("pointerdown", e => startPointerDrag(e, l));
           dock.appendChild(pill);
         });
       }
@@ -415,13 +565,21 @@
 
         const card = document.createElement("div");
         card.className = "result-card";
-        card.innerHTML = `
-          <img src="${c.img}" alt="${c.name}" />
-          <div class="result-info">
-            <div style="font-weight:bold; font-size:1.05rem;">${c.name}</div>
-            ${rowHtml}
-          </div>
-        `;
+
+        const img = document.createElement("img");
+        img.src = c.img;
+        img.alt = c.name;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallbackImg(c.name, c.bg, c.fg);
+        };
+
+        const info = document.createElement("div");
+        info.className = "result-info";
+        info.innerHTML = `<div style="font-weight:bold; font-size:1.05rem;">${c.name}</div>${rowHtml}`;
+
+        card.appendChild(img);
+        card.appendChild(info);
         list.appendChild(card);
       });
     }
